@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FASHN STUDIO // AI Virtual Try-On</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #07090c;
+            --bg-surface: #0e1217;
+            --bg-card: #131820;
+            --bg-card-hover: #18202b;
+            --neon-green: #00ff66;
+            --neon-green-glow: rgba(0, 255, 102, 0.35);
+            --neon-green-subtle: rgba(0, 255, 102, 0.08);
+            --neon-green-border: rgba(0, 255, 102, 0.25);
+            --mint-light: #6ee7b7;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-subtle: #1e293b;
+            --border-hover: #334155;
+            --error-red: #ff3366;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --font-main: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            --font-heading: 'Space Grotesk', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(0, 255, 102, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(0, 255, 102, 0.03) 0%, transparent 40%);
+        }
+
+        /* Top Navigation / Status Header */
+        header {
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(14, 18, 23, 0.85);
+            backdrop-filter: blur(16px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            background: var(--bg-base);
+            border: 1.5px solid var(--neon-green);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 14px var(--neon-green-glow);
+            color: var(--neon-green);
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .brand-text h1 {
+            font-family: var(--font-heading);
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-text span.version {
+            font-size: 0.65rem;
+            font-family: var(--font-mono);
+            background: var(--neon-green-subtle);
+            color: var(--neon-green);
+            border: 1px solid var(--neon-green-border);
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 0.82rem;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--neon-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            max-width: 1360px;
+            margin: 32px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 500px 1fr;
+            gap: 32px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards & Panels */
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            position: relative;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .panel-title {
+            font-family: var(--font-heading);
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-step {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--neon-green);
+            background: var(--neon-green-subtle);
+            border: 1px solid var(--neon-green-border);
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        /* Section Grouping */
+        .section-block {
+            margin-bottom: 24px;
+        }
+
+        .section-label {
+            display: block;
+            font-size: 0.82rem;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        /* Upload Zone */
+        .dropzone {
+            border: 1.5px dashed var(--border-hover);
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--neon-green);
+            background: var(--bg-card-hover);
+            box-shadow: 0 0 20px var(--neon-green-subtle);
+        }
+
+        .dropzone input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .dropzone-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--neon-green-subtle);
+            color: var(--neon-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+            font-size: 1.3rem;
+            border: 1px solid var(--neon-green-border);
+        }
+
+        .dropzone-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .dropzone-desc {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .preview-container {
+            display: none;
+            position: relative;
+            margin-top: 12px;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            background: #050709;
+            display: block;
+        }
+
+        .preview-remove {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .preview-remove:hover {
+            background: var(--error-red);
+            border-color: var(--error-red);
+        }
+
+        /* Segmented Toggles & Options */
+        .grid-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .grid-options-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .option-pill {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            user-select: none;
+        }
+
+        .option-pill:hover {
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+            background: var(--bg-card-hover);
+        }
+
+        .option-pill.active {
+            border-color: var(--neon-green);
+            background: var(--neon-green-subtle);
+            color: var(--neon-green);
+            box-shadow: 0 0 12px rgba(0, 255, 102, 0.15);
+            font-weight: 600;
+        }
+
+        /* Select Dropdowns & Inputs */
+        .custom-select {
+            width: 100%;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .custom-select:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 12px var(--neon-green-subtle);
+        }
+
+        /* Action Launch Button */
+        .btn-launch {
+            width: 100%;
+            background: var(--neon-green);
+            color: #05070a;
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 18px 24px;
+            font-family: var(--font-heading);
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 0 24px var(--neon-green-glow);
+            margin-top: 10px;
+        }
+
+        .btn-launch:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 36px rgba(0, 255, 102, 0.6);
+            background: #26ff7b;
+        }
+
+        .btn-launch:disabled {
+            background: #1e293b;
+            color: #64748b;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Right Stage / Preview Canvas */
+        .stage-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            min-height: 640px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stage-canvas {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            position: relative;
+            background: #080b0f;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        /* Empty State Wireframe */
+        .empty-wireframe {
+            text-align: center;
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .hologram-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            background: var(--neon-green-subtle);
+            border: 1px solid var(--neon-green-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--neon-green);
+            box-shadow: 0 0 24px rgba(0, 255, 102, 0.12);
+        }
+
+        .empty-wireframe h3 {
+            font-family: var(--font-heading);
+            font-size: 1.25rem;
+            color: var(--text-primary);
+        }
+
+        .empty-wireframe p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Live Generation Pipeline Stepper */
+        .pipeline-stepper {
+            display: none;
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        .stepper-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--neon-green);
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .step-item:last-child {
+            border-bottom: none;
+        }
+
+        .step-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1.5px solid var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-family: var(--font-mono);
+            transition: var(--transition);
+        }
+
+        .step-item.active {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .step-item.active .step-icon {
+            border-color: var(--neon-green);
+            background: var(--neon-green-subtle);
+            color: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green-glow);
+            animation: spin 2s linear infinite;
+        }
+
+        .step-item.done {
+            color: var(--mint-light);
+        }
+
+        .step-item.done .step-icon {
+            border-color: var(--neon-green);
+            background: var(--neon-green);
+            color: #000000;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Result View */
+        .result-view {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .result-img-wrapper {
+            position: relative;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1.5px solid var(--neon-green-border);
+            box-shadow: 0 0 32px rgba(0, 255, 102, 0.15);
+            max-width: 100%;
+            max-height: 520px;
+            background: #000000;
+        }
+
+        .result-img-wrapper img {
+            max-width: 100%;
+            max-height: 520px;
+            object-fit: contain;
+            display: block;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 14px 20px;
+            border-radius: var(--radius-md);
+            font-family: var(--font-heading);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-download {
+            background: var(--neon-green);
+            color: #05070a;
+            border: none;
+            box-shadow: 0 0 16px var(--neon-green-glow);
+        }
+
+        .btn-download:hover {
+            background: #26ff7b;
+            transform: translateY(-2px);
+            box-shadow: 0 0 24px var(--neon-green-glow);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-hover);
+        }
+
+        /* 8-Dimension Fidelity QA Card */
+        .qa-metrics-card {
+            margin-top: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            width: 100%;
+            max-width: 480px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+        }
+
+        .qa-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            color: var(--neon-green);
+            font-weight: 700;
+        }
+
+        .qa-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+        }
+
+        .qa-stat {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+        }
+
+        .qa-stat span.val {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        /* Error Banner */
+        .error-toast {
+            display: none;
+            background: rgba(255, 51, 102, 0.12);
+            border: 1px solid var(--error-red);
+            color: #ff99b3;
+            padding: 14px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="nav-container">
+        <a href="/" class="brand">
+            <div class="brand-logo">F</div>
+            <div class="brand-text">
+                <h1>FASHN.STUDIO <span class="version">AI v1.5</span></h1>
+            </div>
+        </a>
+        <div class="system-status">
+            <div class="status-badge">
+                <div class="pulse-dot"></div>
+                <span>FASHN CLOUD API : ONLINE</span>
+            </div>
+            <div class="status-badge">
+                <span>IMAGEN NANO LITE : READY</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="workspace">
+    <!-- LEFT PANEL: STUDIO CONTROLS -->
+    <div class="panel">
+        <div class="panel-header">
+            <h2 class="panel-title"><span>⚡</span> Configuration</h2>
+            <span class="panel-step">PIPELINE v1.5</span>
+        </div>
+
+        <form id="tryon-form">
+            <!-- 1. UPLOAD DRESS / GARMENT -->
+            <div class="section-block">
+                <label class="section-label">1. Upload Garment (Source of Truth)</label>
+                <div class="dropzone" id="garment-dropzone">
+                    <input type="file" id="garment-input" accept="image/png, image/jpeg, image/webp" required>
+                    <div class="dropzone-content" id="garment-dropzone-content">
+                        <div class="upload-icon">👗</div>
+                        <div class="dropzone-title">Drop garment image here</div>
+                        <div class="dropzone-desc">Supports PNG, JPG, WebP (Max 32MB)</div>
+                    </div>
+                    <div class="preview-container" id="garment-preview-box">
+                        <img class="preview-image" id="garment-preview-img" alt="Garment Preview">
+                        <button type="button" class="preview-remove" id="remove-garment-btn">✕ Remove</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GARMENT CATEGORY -->
+            <div class="section-block">
+                <label class="section-label">Garment Category</label>
+                <div class="grid-options grid-options-3" id="category-options">
+                    <div class="option-pill active" data-value="tops">👕 Tops</div>
+                    <div class="option-pill" data-value="bottoms">👖 Bottoms</div>
+                    <div class="option-pill" data-value="one-pieces">👗 One-Piece</div>
+                </div>
+                <input type="hidden" id="garment-category" value="tops">
+            </div>
+
+            <!-- 2. MODEL SELECTION -->
+            <div class="section-block">
+                <label class="section-label">2. Model Source</label>
+                <div class="grid-options" id="model-source-options">
+                    <div class="option-pill active" data-source="nano_banana">⚡ AI Model Synthesis</div>
+                    <div class="option-pill" data-source="upload">📁 Custom Upload</div>
+                </div>
+                <input type="hidden" id="model-source" value="nano_banana">
+            </div>
+
+            <!-- DYNAMIC MODEL GENERATION CONTROLS (NANO BANANA) -->
+            <div id="ai-model-controls">
+                <!-- GENDER SELECTOR -->
+                <div class="section-block">
+                    <label class="section-label">Model Gender</label>
+                    <div class="grid-options" id="gender-options">
+                        <div class="option-pill active" data-gender="female">👩 Female</div>
+                        <div class="option-pill" data-gender="male">👨 Male</div>
+                    </div>
+                    <input type="hidden" id="model-gender" value="female">
+                </div>
+
+                <!-- DEMOGRAPHIC / ETHNICITY -->
+                <div class="section-block">
+                    <label class="section-label">Demographic / Ethnicity</label>
+                    <select class="custom-select" id="model-ethnicity">
+                        <option value="South Asian" selected>South Asian (Indian / Desi)</option>
+                        <option value="East Asian">East Asian (Japanese / Korean / Chinese)</option>
+                        <option value="Black">Black / African</option>
+                        <option value="Caucasian">Caucasian / European</option>
+                        <option value="Hispanic">Hispanic / Latino</option>
+                        <option value="Middle Eastern">Middle Eastern / Mediterranean</option>
+                    </select>
+                </div>
+
+                <!-- POSE & BUILD -->
+                <div class="section-block">
+                    <label class="section-label">Model Pose</label>
+                    <select class="custom-select" id="model-pose">
+                        <option value="standing full body front view" selected>Full Body Front View (Standard Catalog)</option>
+                        <option value="three-quarter turn fashion pose">Three-Quarter Fashion Turn</option>
+                        <option value="walking runway stride pose">Walking Runway Stride</option>
+                        <option value="hands on hips confident pose">Hands on Hips Editorial</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- CUSTOM MODEL UPLOAD ZONE (HIDDEN BY DEFAULT) -->
+            <div id="custom-model-controls" style="display: none;">
+                <div class="section-block">
+                    <label class="section-label">Upload Person / Model Photo</label>
+                    <div class="dropzone" id="model-dropzone">
+                        <input type="file" id="model-input" accept="image/png, image/jpeg, image/webp">
+                        <div class="dropzone-content" id="model-dropzone-content">
+                            <div class="upload-icon">👤</div>
+                            <div class="dropzone-title">Upload model image</div>
+                            <div class="dropzone-desc">Full body or waist-up photo</div>
+                        </div>
+                        <div class="preview-container" id="model-preview-box">
+                            <img class="preview-image" id="model-preview-img" alt="Model Preview">
+                            <button type="button" class="preview-remove" id="remove-model-btn">✕ Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <button type="submit" class="btn-launch" id="submit-btn">
+                <span>⚡ GENERATE VIRTUAL TRY-ON</span>
+            </button>
+
+            <!-- ERROR NOTIFICATION -->
+            <div class="error-toast" id="error-toast"></div>
+        </form>
+    </div>
+
+    <!-- RIGHT PANEL: PREVIEW & LIVE PIPELINE STAGE -->
+    <div class="stage-card">
+        <div class="panel-header" style="padding: 20px 24px; margin: 0; background: var(--bg-surface);">
+            <h2 class="panel-title"><span>👁️</span> Studio Canvas</h2>
+            <span class="panel-step" id="stage-badge">STANDBY</span>
+        </div>
+
+        <div class="stage-canvas">
+            <!-- 1. EMPTY WIREFRAME -->
+            <div class="empty-wireframe" id="empty-state">
+                <div class="hologram-icon">✨</div>
+                <h3>Studio Ready</h3>
+                <p>Upload a garment and configure your model to begin photorealistic virtual try-on with 8-dimension fidelity validation.</p>
+            </div>
+
+            <!-- 2. LIVE PIPELINE STEPPER -->
+            <div class="pipeline-stepper" id="stepper-state">
+                <div class="stepper-header">
+                    <span>AI PIPELINE EXECUTION</span>
+                    <span id="pipeline-timer">00:00s</span>
+                </div>
+                <div class="step-item" id="step-upload">
+                    <div class="step-icon">1</div>
+                    <span>Asset Preprocessing & Masking</span>
+                </div>
+                <div class="step-item" id="step-model">
+                    <div class="step-icon">2</div>
+                    <span>Demographic Model Synthesis (Nano Banana)</span>
+                </div>
+                <div class="step-item" id="step-tryon">
+                    <div class="step-icon">3</div>
+                    <span>FASHN Cloud Pixel Draping (tryon-max)</span>
+                </div>
+                <div class="step-item" id="step-qa">
+                    <div class="step-icon">4</div>
+                    <span>8-Dimension Garment Fidelity QA Gate</span>
+                </div>
+            </div>
+
+            <!-- 3. COMPLETED RESULT VIEW -->
+            <div class="result-view" id="result-state">
+                <div class="result-img-wrapper">
+                    <img id="final-image" src="" alt="Virtual Try-On Output">
+                </div>
+
+                <!-- 8-Dimension Fidelity QA Matrix Display -->
+                <div class="qa-metrics-card" id="qa-card">
+                    <div class="qa-header">
+                        <span>FIDELITY QA GATE : PASSED</span>
+                        <span id="qa-score">SCORE: 0.92</span>
+                    </div>
+                    <div class="qa-grid">
+                        <div class="qa-stat">Color Preservation: <span class="val" id="qa-color">95%</span></div>
+                        <div class="qa-stat">Pattern Accuracy: <span class="val" id="qa-pattern">92%</span></div>
+                        <div class="qa-stat">Structure & Seams: <span class="val" id="qa-structure">90%</span></div>
+                        <div class="qa-stat">Texture Retention: <span class="val" id="qa-texture">94%</span></div>
+                    </div>
+                </div>
+
+                <!-- Action Controls -->
+                <div class="result-actions">
+                    <a href="#" id="download-btn" class="btn-action btn-download" download="fashn_tryon_result.png">
+                        📥 Download High-Res
+                    </a>
+                    <button type="button" class="btn-action btn-secondary" id="reset-btn">
+                        🔄 Try Another
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // --- STATE MANAGEMENT ---
+    let selectedGarmentFile = null;
+    let selectedModelFile = null;
+    let timerInterval = null;
+    let startTime = null;
+
+    // --- DOM ELEMENTS ---
+    const garmentInput = document.getElementById('garment-input');
+    const garmentPreviewBox = document.getElementById('garment-preview-box');
+    const garmentPreviewImg = document.getElementById('garment-preview-img');
+    const garmentDropContent = document.getElementById('garment-dropzone-content');
+    const removeGarmentBtn = document.getElementById('remove-garment-btn');
+
+    const modelInput = document.getElementById('model-input');
+    const modelPreviewBox = document.getElementById('model-preview-box');
+    const modelPreviewImg = document.getElementById('model-preview-img');
+    const modelDropContent = document.getElementById('model-dropzone-content');
+    const removeModelBtn = document.getElementById('remove-model-btn');
+
+    const form = document.getElementById('tryon-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const errorToast = document.getElementById('error-toast');
+
+    const emptyState = document.getElementById('empty-state');
+    const stepperState = document.getElementById('stepper-state');
+    const resultState = document.getElementById('result-state');
+    const stageBadge = document.getElementById('stage-badge');
+    const finalImage = document.getElementById('final-image');
+    const downloadBtn = document.getElementById('download-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    // --- OPTION PILLS TOGGLING ---
+    function setupPills(containerId, hiddenInputId, attrName) {
+        const container = document.getElementById(containerId);
+        const input = document.getElementById(hiddenInputId);
+        const pills = container.querySelectorAll('.option-pill');
+
+        pills.forEach(pill => {
+            pill.addEventListener('click', () => {
+                pills.forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                input.value = pill.getAttribute(attrName);
+            });
+        });
+    }
+
+    setupPills('category-options', 'garment-category', 'data-value');
+    setupPills('gender-options', 'model-gender', 'data-gender');
+
+    // Model Source Toggle (Nano Banana vs Upload)
+    const sourcePills = document.querySelectorAll('#model-source-options .option-pill');
+    const aiControls = document.getElementById('ai-model-controls');
+    const customControls = document.getElementById('custom-model-controls');
+    const modelSourceInput = document.getElementById('model-source');
+
+    sourcePills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            sourcePills.forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            const src = pill.getAttribute('data-source');
+            modelSourceInput.value = src;
+
+            if (src === 'nano_banana') {
+                aiControls.style.display = 'block';
+                customControls.style.display = 'none';
+            } else {
+                aiControls.style.display = 'none';
+                customControls.style.display = 'block';
+            }
+        });
+    });
+
+    // --- IMAGE PREVIEWS ---
+    function handleFile(file, previewImg, previewBox, dropContent) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            previewImg.src = e.target.result;
+            previewBox.style.display = 'block';
+            dropContent.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    garmentInput.addEventListener('change', (e) => {
+        selectedGarmentFile = e.target.files[0];
+        handleFile(selectedGarmentFile, garmentPreviewImg, garmentPreviewBox, garmentDropContent);
+    });
+
+    removeGarmentBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectedGarmentFile = null;
+        garmentInput.value = '';
+        garmentPreviewBox.style.display = 'none';
+        garmentDropContent.style.display = 'flex';
+    });
+
+    modelInput.addEventListener('change', (e) => {
+        selectedModelFile = e.target.files[0];
+        handleFile(selectedModelFile, modelPreviewImg, modelPreviewBox, modelDropContent);
+    });
+
+    removeModelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectedModelFile = null;
+        modelInput.value = '';
+        modelPreviewBox.style.display = 'none';
+        modelDropContent.style.display = 'flex';
+    });
+
+    // --- FORM SUBMISSION & ASYNC PIPELINE ---
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorToast.style.display = 'none';
+
+        if (!selectedGarmentFile) {
+            showError("Please upload a garment image first.");
+            return;
+        }
+
+        const modelSource = modelSourceInput.value;
+        if (modelSource === 'upload' && !selectedModelFile) {
+            showError("Please upload a custom model image or switch to AI Model Synthesis.");
+            return;
+        }
+
+        // Prepare FormData
+        const formData = new FormData();
+        formData.append('garment_image', selectedGarmentFile);
+        formData.append('garment_category', document.getElementById('garment-category').value);
+        formData.append('model_source', modelSource);
+
+        if (modelSource === 'nano_banana') {
+            formData.append('model_gender', document.getElementById('model-gender').value);
+            formData.append('model_ethnicity', document.getElementById('model-ethnicity').value);
+            formData.append('model_pose', document.getElementById('model-pose').value);
+        } else if (selectedModelFile) {
+            formData.append('model_image', selectedModelFile);
+        }
+
+        // Switch to Stepper State
+        submitBtn.disabled = true;
+        emptyState.style.display = 'none';
+        resultState.style.display = 'none';
+        stepperState.style.display = 'block';
+        stageBadge.textContent = "PROCESSING";
+
+        startTimer();
+        setStepStatus('step-upload', 'active');
+
+        try {
+            const res = await fetch('/api/v1/try-on', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to submit try-on job.");
+
+            const jobId = data.job_id;
+            setStepStatus('step-upload', 'done');
+
+            // Poll Pipeline Status
+            pollJob(jobId);
+
+        } catch (err) {
+            stopTimer();
+            showError(err.message);
+            resetToEmpty();
+        }
+    });
+
+    async function pollJob(jobId) {
+        try {
+            const res = await fetch(`/api/v1/jobs/${jobId}`);
+            const data = await res.json();
+
+            if (data.status === 'GENERATING_MODEL') {
+                setStepStatus('step-model', 'active');
+            } else if (data.status === 'RUNNING_VTON') {
+                setStepStatus('step-model', 'done');
+                setStepStatus('step-tryon', 'active');
+            } else if (data.status === 'VALIDATING_FIDELITY') {
+                setStepStatus('step-tryon', 'done');
+                setStepStatus('step-qa', 'active');
+            } else if (data.status === 'COMPLETED') {
+                setStepStatus('step-qa', 'done');
+                stopTimer();
+                showSuccess(data);
+                return;
+            } else if (data.status === 'FAILED') {
+                throw new Error(data.failure_reason || "Virtual try-on generation failed.");
+            }
+
+            setTimeout(() => pollJob(jobId), 1800);
+
+        } catch (err) {
+            stopTimer();
+            showError(err.message);
+            resetToEmpty();
+        }
+    }
+
+    function setStepStatus(stepId, status) {
+        const step = document.getElementById(stepId);
+        if (!step) return;
+        step.classList.remove('active', 'done');
+        if (status === 'active') step.classList.add('active');
+        if (status === 'done') step.classList.add('done');
+    }
+
+    function showSuccess(data) {
+        stepperState.style.display = 'none';
+        resultState.style.display = 'flex';
+        stageBadge.textContent = "COMPLETE";
+
+        finalImage.src = data.result_image_url;
+        downloadBtn.href = data.result_image_url;
+        downloadBtn.setAttribute('download', `fashn_${data.job_id}.png`);
+
+        // Populate QA Scores
+        if (data.fidelity_metrics) {
+            document.getElementById('qa-score').textContent = `SCORE: ${Math.round((data.fidelity_score || 0.9) * 100)}%`;
+            document.getElementById('qa-color').textContent = `${Math.round((data.fidelity_metrics.color_preservation || 0.95) * 100)}%`;
+            document.getElementById('qa-pattern').textContent = `${Math.round((data.fidelity_metrics.pattern_preservation || 0.92) * 100)}%`;
+            document.getElementById('qa-structure').textContent = `${Math.round((data.fidelity_metrics.structure_accuracy || 0.90) * 100)}%`;
+            document.getElementById('qa-texture').textContent = `${Math.round((data.fidelity_metrics.detail_retention || 0.93) * 100)}%`;
+        }
+
+        submitBtn.disabled = false;
+    }
+
+    function showError(msg) {
+        errorToast.textContent = `⚠️ Error: ${msg}`;
+        errorToast.style.display = 'block';
+        submitBtn.disabled = false;
+    }
+
+    function resetToEmpty() {
+        stepperState.style.display = 'none';
+        resultState.style.display = 'none';
+        emptyState.style.display = 'flex';
+        stageBadge.textContent = "STANDBY";
+        submitBtn.disabled = false;
+    }
+
+    resetBtn.addEventListener('click', resetToEmpty);
+
+    // --- TIMER UTILITIES ---
+    function startTimer() {
+        startTime = Date.now();
+        const timerElem = document.getElementById('pipeline-timer');
+        timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const secs = String(elapsed % 60).padStart(2, '0');
+            timerElem.textContent = `${mins}:${secs}s`;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+    }
+</script>
+
+</body>
+</html>

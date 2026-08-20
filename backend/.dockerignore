@@ -1,0 +1,13 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.git
+.gitignore
+storage/uploads/*
+storage/models/*
+storage/outputs/*
+!storage/uploads/.gitkeep
+!storage/models/.gitkeep
+!storage/outputs/.gitkeep
