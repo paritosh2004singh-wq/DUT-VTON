@@ -52,10 +52,10 @@ class NanoBananaModelService:
 
         if self.client and self.api_key:
             import base64
-            # 1. Attempt using gemini-3.1-flash-lite-image via interactions API
+            # 1. Attempt using gemini-3-pro-image via interactions API
             try:
                 interaction = self.client.interactions.create(
-                    model='gemini-3.1-flash-lite-image',
+                    model='gemini-3-pro-image',
                     input=prompt,
                     response_format={
                         "type": "image",
@@ -65,10 +65,10 @@ class NanoBananaModelService:
                 if interaction and getattr(interaction, 'output_image', None) and interaction.output_image.data:
                     with open(output_path, "wb") as f:
                         f.write(base64.b64decode(interaction.output_image.data))
-                    logger.info(f"Model generated via gemini-3.1-flash-lite-image at: {output_path}")
+                    logger.info(f"Model generated via gemini-3-pro-image at: {output_path}")
                     return output_path
             except Exception as err:
-                logger.warning(f"gemini-3.1-flash-lite-image generation failed ({err}). Trying imagen...")
+                logger.warning(f"gemini-3-pro-image generation failed ({err}). Trying imagen...")
 
             # 2. Attempt using imagen-3.0-generate-002
             try:
